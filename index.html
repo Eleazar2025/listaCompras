@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lista de Compras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Lista de Compras</h1>
+      <p class="progress" id="progress">0 de 0 no carrinho</p>
+    </header>
+
+    <form id="form" class="add-form" autocomplete="off">
+      <input type="text" id="item-input" aria-label="Nome do produto" placeholder="Adicionar produto..." maxlength="80" required>
+      <select id="category-select" aria-label="Categoria do produto"></select>
+      <button type="submit">Adicionar</button>
+    </form>
+
+    <ul id="list" class="list" aria-live="polite"></ul>
+
+    <p class="empty" id="empty">Sua lista está vazia.</p>
+
+    <footer class="actions" id="actions" hidden>
+      <button type="button" id="clear-checked" class="ghost">Remover marcados</button>
+      <button type="button" id="clear-all" class="ghost danger">Limpar tudo</button>
+    </footer>
+  </main>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
