@@ -3,6 +3,8 @@
   --color-text: #fafaf8;
   --color-primary: #ffa500;
   --color-hover: #f54927;
+  --color-finish: #b8904a;
+  --color-load: #f07a2b;
   --color-surface: #242424;
   --color-surface-hover: #2c2c2c;
   --color-border: #383838;
@@ -31,7 +33,43 @@ body {
 }
 
 header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 28px;
+}
+
+/* Botões do cabeçalho, alinhados à direita */
+.header-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.header-button {
+  padding: 10px 14px;
+  color: var(--color-bg);
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.load {
+  background: var(--color-load);
+}
+
+.finish {
+  background: var(--color-finish);
+}
+
+.header-button:hover:enabled {
+  background: var(--color-hover);
+}
+
+.header-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 h1 {
@@ -56,7 +94,6 @@ h1 {
 }
 
 .add-form input {
-  flex: 1 1 100%;
   min-width: 0;
   padding: 12px 14px;
   background: var(--color-surface);
@@ -68,6 +105,16 @@ h1 {
   transition: border-color 0.2s;
 }
 
+.add-form > input {
+  flex: 1 1 100%;
+}
+
+/* Campos de quantidade, lado a lado */
+.add-form .qty {
+  flex: 1 1 calc(50% - 4px);
+  padding: 12px 10px;
+}
+
 .add-form input::placeholder {
   color: var(--color-muted);
 }
@@ -77,7 +124,7 @@ h1 {
 }
 
 .add-form select {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   padding: 12px 34px 12px 12px;
   /* Seta do seletor desenhada com gradientes para usar a variável de cor */
@@ -106,7 +153,13 @@ h1 {
   color: var(--color-text);
 }
 
-/* Etiqueta da categoria */
+/* Etiquetas do item */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .tag {
   flex-shrink: 0;
   padding: 3px 8px;
@@ -117,8 +170,8 @@ h1 {
   white-space: nowrap;
 }
 
-.item .tag {
-  grid-column: 3;
+.item .meta {
+  grid-column: 3 / -1;
   grid-row: 2;
   justify-self: start;
   margin-top: 4px;
@@ -134,7 +187,7 @@ h1 {
   grid-row: 1;
 }
 
-.item .tag[hidden] {
+.item .meta:empty {
   display: none;
 }
 
@@ -146,7 +199,9 @@ button {
 }
 
 .add-form button {
-  padding: 12px 18px;
+  flex: 1 1 100%;
+  padding: 12px 14px;
+  font-size: 0.95rem;
   background: var(--color-primary);
   color: var(--color-bg);
   border: none;
@@ -373,12 +428,17 @@ button {
   .container {
     max-width: 640px;
   }
-  .add-form input {
-    flex: 1 1 0;
-    min-width: 0;
+  .add-form > input {
+    flex: 1 1 calc(100% - 168px);
   }
   .add-form select {
     flex: 0 0 160px;
+  }
+  .add-form .qty {
+    flex: 1 1 0;
+  }
+  .add-form button {
+    flex: 0 0 auto;
   }
   h1 {
     font-size: 1.9rem;
@@ -387,7 +447,7 @@ button {
     grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
     padding: 14px 18px;
   }
-  .item .tag {
+  .item .meta {
     grid-column: 4;
     grid-row: 1;
     margin-top: 0;
@@ -397,6 +457,22 @@ button {
   }
   .item .remove {
     grid-column: 6;
+  }
+}
+
+/* A partir de 768px o formulário cabe em uma única linha */
+@media (min-width: 768px) {
+  .add-form {
+    flex-wrap: nowrap;
+  }
+  .add-form > input {
+    flex: 1 1 0;
+  }
+  .add-form select {
+    flex: 0 0 136px;
+  }
+  .add-form .qty {
+    flex: 0 0 96px;
   }
 }
 
@@ -415,10 +491,20 @@ button {
   .empty {
     font-size: 1rem;
   }
-  .add-form input,
-  .add-form button {
+  .add-form input {
     padding: 14px 18px;
     font-size: 1.05rem;
+  }
+  .add-form button {
+    padding: 14px 16px;
+    font-size: 1rem;
+  }
+  .add-form select {
+    flex-basis: 160px;
+  }
+  .add-form .qty {
+    flex-basis: 112px;
+    padding: 14px 12px;
   }
   .add-form select {
     padding: 14px 34px 14px 14px;

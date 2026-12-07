@@ -26,6 +26,11 @@
   const clearChecked = document.getElementById("clear-checked");
   const clearAll = document.getElementById("clear-all");
   const categorySelect = document.getElementById("category-select");
+  const stockInput = document.getElementById("stock-input");
+  const buyInput = document.getElementById("buy-input");
+  const finish = document.getElementById("finish");
+  const loadButton = document.getElementById("load");
+  const loadFile = document.getElementById("load-file");
 
   // Preenche o dropdown: primeira opção é "sem categoria"
   categorySelect.appendChild(new Option("Categoria", ""));
@@ -33,7 +38,7 @@
     categorySelect.appendChild(new Option(category, category));
   }
 
-  /** @type {{id: string, name: string, category?: string, inCart: boolean}[]} */
+  /** @type {{id: string, name: string, category?: string, stock?: string, toBuy?: string, inCart: boolean}[]} */
   let items = load();
 
   /** id do item em edição, ou null */
@@ -110,12 +115,19 @@
         name = createName(item);
       }
 
-      const tag = document.createElement("span");
-      tag.className = "tag";
-      if (item.category) {
-        tag.textContent = item.category;
-      } else {
-        tag.hidden = true;
+      // Etiquetas: só aparecem os campos preenchidos
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const labels = [
+        item.category,
+        item.stock && `Estoque: ${item.stock}`,
+        item.toBuy && `Comprar: ${item.toBuy}`,
+      ];
+      for (const label of labels.filter(Boolean)) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = label;
+        meta.appendChild(tag);
       }
 
       const edit = document.createElement("button");
@@ -130,7 +142,7 @@
       remove.textContent = "×";
       remove.title = "Remover item";
 
-      li.append(handle, checkbox, name, tag, edit, remove);
+      li.append(handle, checkbox, name, meta, edit, remove);
       setLabels(li, item);
       list.appendChild(li);
     }
@@ -141,6 +153,7 @@
     empty.hidden = total > 0;
     actions.hidden = total === 0;
     clearChecked.disabled = done === 0;
+    finish.disabled = total === 0;
 
     const editing = list.querySelector(".item-edit");
     if (editing) {
@@ -173,8 +186,12 @@
     const name = input.value.trim();
     if (!name) return;
     const category = categorySelect.value;
-    update(() => items.push({ id: createId(), name, category, inCart: false }));
+    const stock = stockInput.value.trim();
+    const toBuy = buyInput.value.trim();
+    update(() => items.push({ id: createId(), name, category, stock, toBuy, inCart: false }));
     input.value = "";
+    stockInput.value = "";
+    buyInput.value = "";
     input.focus();
   });
 
@@ -395,6 +412,136 @@
     if (!confirm("Remover todos os itens da lista?")) return;
     update(() => {
       items = [];
+    });
+  });
+
+  // ---------- Relatório em CSV ----------
+
+  /** Protege o valor de uma célula: aspas, separador e texto que o Excel leria como fórmula. */
+  function csvCell(value) {
+    let text = String(value ?? "");
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return /[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }
+
+  function buildReport() {
+    const rows = [["Produto", "Categoria", "Estoque", "Comprar", "No carrinho"]];
+    for (const item of items) {
+      rows.push([item.name, item.category, item.stock, item.toBuy, item.inCart ? "Sim" : "Não"]);
+    }
+    // O BOM no início faz o Excel reconhecer os acentos
+    return "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n");
+  }
+
+  /** Nome do arquivo com a data local, ex.: relatorio07-12-2026.csv */
+  function reportName() {
+    return `relatorio${new Date().toLocaleDateString("pt-BR").replaceAll("/", "-")}.csv`;
+  }
+
+  /** Usado quando o navegador não oferece a janela "Salvar como". */
+  function download(blob, name) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function exportReport() {
+    const blob = new Blob([buildReport()], { type: "text/csv;charset=utf-8" });
+    const name = reportName();
+    if (!window.showSaveFilePicker) {
+      download(blob, name);
+      return;
+    }
+    try {
+      const file = await window.showSaveFilePicker({
+        id: "relatorio", // o navegador lembra a última pasta usada
+        suggestedName: name,
+        types: [{ description: "CSV", accept: { "text/csv": [".csv"] } }],
+      });
+      const writer = await file.createWritable();
+      await writer.write(blob);
+      await writer.close();
+    } catch (error) {
+      if (error.name !== "AbortError") download(blob, name); // AbortError: o usuário cancelou
+    }
+  }
+
+  finish.addEventListener("click", exportReport);
+
+  // ---------- Carregar lista de um CSV ----------
+
+  /** Divide o texto CSV em linhas e células, respeitando valores entre aspas. */
+  function parseCsv(text) {
+    // O Excel pode salvar com ponto e vírgula, tabulação ou vírgula
+    const firstLine = text.split("\n", 1)[0];
+    const separator = [";", "\t"].find((s) => firstLine.includes(s)) ?? ",";
+    const rows = [[""]];
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      const row = rows[rows.length - 1];
+      if (char === '"') {
+        if (quoted && text[i + 1] === '"') row[row.length - 1] += text[++i];
+        else quoted = !quoted;
+      } else if (!quoted && char === separator) {
+        row.push("");
+      } else if (!quoted && char === "\n") {
+        rows.push([""]);
+      } else if (quoted || char !== "\r") {
+        row[row.length - 1] += char;
+      }
+    }
+    return rows;
+  }
+
+  /** Converte o CSV (mesmo formato do relatório) em itens ainda fora do carrinho. */
+  function itemsFromCsv(text) {
+    const [header, ...rows] = parseCsv(text);
+    const columns = header.map((title) => title.trim().toLowerCase());
+    if (!columns.includes("produto")) return [];
+
+    const read = (row, column) =>
+      (row[columns.indexOf(column)] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
+
+    return rows
+      .map((row) => ({
+        id: createId(),
+        name: read(row, "produto").slice(0, 80),
+        category: read(row, "categoria"),
+        stock: read(row, "estoque"),
+        toBuy: read(row, "comprar"),
+        inCart: false,
+      }))
+      .filter((item) => item.name);
+  }
+
+  /** Lê o arquivo em UTF-8 ou, se não for, no padrão do Excel no Windows. */
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return new TextDecoder("windows-1252").decode(bytes);
+    }
+  }
+
+  loadButton.addEventListener("click", () => loadFile.click());
+
+  loadFile.addEventListener("change", async () => {
+    const file = loadFile.files[0];
+    if (!file) return;
+    const loaded = itemsFromCsv(await readText(file));
+    loadFile.value = ""; // permite escolher o mesmo arquivo de novo
+
+    if (!loaded.length) {
+      alert("Nenhum produto encontrado. A primeira linha do arquivo precisa ter a coluna Produto.");
+      return;
+    }
+    if (items.length && !confirm("Substituir a lista atual pela do arquivo?")) return;
+    update(() => {
+      items = loaded;
     });
   });
 

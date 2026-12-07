@@ -12,13 +12,22 @@
 <body>
   <main class="container">
     <header>
-      <h1>Lista de Compras</h1>
-      <p class="progress" id="progress">0 de 0 no carrinho</p>
+      <div>
+        <h1>Lista de Compras</h1>
+        <p class="progress" id="progress">0 de 0 no carrinho</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="load" class="header-button load">Carregar lista</button>
+        <button type="button" id="finish" class="header-button finish" disabled>Concluir lista</button>
+        <input type="file" id="load-file" accept=".csv" hidden>
+      </div>
     </header>
 
     <form id="form" class="add-form" autocomplete="off">
       <input type="text" id="item-input" aria-label="Nome do produto" placeholder="Adicionar produto..." maxlength="80" required>
       <select id="category-select" aria-label="Categoria do produto"></select>
+      <input type="text" id="stock-input" class="qty" aria-label="Quantidade em estoque" placeholder="Estoque" maxlength="15" pattern="\s*\d+([.,]\d+)?\s*\p{L}{0,10}\s*" title="Um número, com unidade se quiser. Ex.: 2,5 kg">
+      <input type="text" id="buy-input" class="qty" aria-label="Quantidade a comprar" placeholder="Comprar" maxlength="15" pattern="\s*\d+([.,]\d+)?\s*\p{L}{0,10}\s*" title="Um número, com unidade se quiser. Ex.: 2,5 kg">
       <button type="submit">Adicionar</button>
     </form>
 
